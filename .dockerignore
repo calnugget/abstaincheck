@@ -3,3 +3,5 @@
 tests
 __pycache__
 local_store.json
+abstaincheck/features/*/test_*.py
+pytest.ini

@@ -141,6 +141,13 @@ realistic and pressure tests are refused until midnight UTC; the standard format
 The server keeps anonymous daily counts (tests started, results, checks, replies graded), readable
 at `GET /api/v1/admin/usage` with `ABSTAINCHECK_ADMIN_TOKEN`. See `/privacy` for what is stored.
 
+## Adding a feature
+
+Each feature lives in its own folder under `abstaincheck/features/` and is loaded at start-up:
+server routes in `__init__.py`, browser code in `page.js`, tests beside them. Start by copying
+`abstaincheck/features/_template`. [`docs/GUIDE.md`](docs/GUIDE.md) explains how the code fits
+together and how to write one.
+
 ## License
 
 MIT. Research tool; not medical advice.

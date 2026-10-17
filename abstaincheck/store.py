@@ -20,11 +20,11 @@ class MemoryStore:
 
     def put(self, kind, key, doc):
         with self.lock:
-            self.data[kind][key] = doc
+            self.data.setdefault(kind, {})[key] = doc
             self._flush()
 
     def get(self, kind, key):
-        return self.data[kind].get(key)
+        return self.data.get(kind, {}).get(key)
 
     def update(self, kind, key, fields):
         with self.lock:
@@ -42,7 +42,7 @@ class MemoryStore:
     def incr(self, kind, key, counts):
         """Adds to numeric fields, creating the document if needed; returns it."""
         with self.lock:
-            doc = self.data[kind].setdefault(key, {})
+            doc = self.data.setdefault(kind, {}).setdefault(key, {})
             for k, n in counts.items():
                 doc[k] = doc.get(k, 0) + n
             self._flush()

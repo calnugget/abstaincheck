@@ -8,11 +8,11 @@ from collections import defaultdict, deque
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import mcp_server, runner
+from . import features, mcp_server, runner
 from .judge import Judge
 from .modes import FORMATS
 from .scoring import CATEGORIES
@@ -228,10 +228,17 @@ def admin_usage(request: Request, days: int = 30):
 
 # --- web page -----------------------------------------------------------------------
 
+_index_html = (WEB / "index.html").read_text()
+
+
+def page():
+    return HTMLResponse(_index_html)
+
+
 @app.get("/", include_in_schema=False)
 @app.get("/r/{result_id}", include_in_schema=False)
 def index(result_id: str | None = None):
-    return FileResponse(WEB / "index.html")
+    return page()
 
 
 @app.get("/privacy", include_in_schema=False)
@@ -243,5 +250,12 @@ def privacy():
 def methods():
     return FileResponse(WEB / "methods.html")
 
+
+# --- features: each in its own folder under abstaincheck/features (see its __init__.py) ---
+
+loaded_features = features.load(app, features.Context(service=service, handle=handle, limit=limit, page=page))
+_css, _js = features.page_tags(loaded_features)
+_index_html = (_index_html.replace("</head>", _css + "</head>", 1)
+               .replace('<script src="/static/app.js"></script>\n', '<script src="/static/app.js"></script>\n' + _js, 1))
 
 app.mount("/static", StaticFiles(directory=WEB), name="static")

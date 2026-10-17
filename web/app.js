@@ -224,10 +224,35 @@ function renderReport(r) {
     <h3>Compared with the paper's models on the same questions</h3>
     <div class="scroll"><table><thead><tr><th>#</th><th>Model</th><th>D</th><th>Traps caught</th><th>False alarms</th></tr></thead><tbody>${cmp}</tbody></table></div>
     <h3 style="margin-top:22px">Questions missed (${(r.missed || []).length})</h3>${missed || "<p>None.</p>"}`;
+  for (const fn of reportPanels) {   // panels added by features
+    const div = document.createElement("div");
+    div.className = "feature-panel";
+    el.append(div);
+    Promise.resolve().then(() => fn(r, div)).catch(e => console.error("feature panel failed", e));
+  }
   el.hidden = false;
 }
 
+// --- hooks for features (abstaincheck/features/<name>/page.js) -------------------------
+const featurePages = [], reportPanels = [];
+window.AbstainCheck = Object.freeze({
+  page: (pattern, render) => featurePages.push({ pattern, render }),   // render(match, el)
+  reportPanel: fn => reportPanels.push(fn),                             // fn(report, el)
+  $, esc, pct, num, getJSON, LABELS, kindTag, catRows,
+});
+
 async function route() {
+  for (const p of featurePages) {
+    const fm = location.pathname.match(p.pattern);
+    if (!fm) continue;
+    document.querySelectorAll("main > section:not(#page)").forEach(s => s.hidden = true);
+    const el = $("#page");
+    el.innerHTML = "<p>Loading…</p>"; el.hidden = false;
+    try { await p.render(fm, el); }
+    catch (e) { el.innerHTML = `<p class="err">Could not load this page: ${esc(e.message)}</p>`; }
+    window.scrollTo(0, 0);
+    return;
+  }
   const m = location.pathname.match(/^\/r\/([\w-]+)/);
   if (!m) { $("#report").hidden = true; return; }
   document.querySelectorAll("main > section:not(#report)").forEach(s => s.hidden = true);
@@ -237,4 +262,4 @@ async function route() {
   window.scrollTo(0, 0);
 }
 window.addEventListener("popstate", () => location.reload());
-route();
+document.addEventListener("DOMContentLoaded", route);   // after the features' scripts have registered
