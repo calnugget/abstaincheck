@@ -26,9 +26,9 @@ NAMES = {"deepseek-chat": "DeepSeek-Chat", "gpt-5.4-mini": "GPT-5.4-mini",
          "claude-haiku-4-5-20251001": "Claude Haiku 4.5"}
 
 
-def load_replies():
+def load_replies(run_dir="free_runs"):
     out = []
-    for f in sorted((DATA / "free_runs").glob("*/*.jsonl")):
+    for f in sorted((DATA / run_dir).glob("*/*.jsonl")):
         out += [json.loads(l) for l in open(f)]
     return out
 
@@ -43,14 +43,16 @@ async def main(a):
     if not key:
         sys.exit(f"set {KEY_ENV[provider]}")
     bank = Bank()
-    cache_f = DATA / "free_grades" / f"{slug(a.judge)}.jsonl"
+    # a repeat run gets its own cache: the cache key (format, model, id) does not name the run
+    tag = "" if a.run_dir == "free_runs" else "__" + a.run_dir
+    cache_f = DATA / "free_grades" / f"{slug(a.judge)}{tag}.jsonl"
     cache_f.parent.mkdir(parents=True, exist_ok=True)
     cache = {}
     if cache_f.exists():
         for l in open(cache_f):
             g = json.loads(l)
             cache[(g["format"], g["model"], g["id"])] = g["grade"]
-    rows = load_replies()
+    rows = load_replies(a.run_dir)
     if a.sample_only:
         sample = json.loads((DATA / "label_sample.json").read_text())
         want = {(s["format"], s["model"], s["id"]) for s in sample}
@@ -71,6 +73,8 @@ async def main(a):
                                     "grade": g}) + "\n")
         print(f"  {min(i + 100, len(todo))}/{len(todo)}", flush=True)
 
+    if a.write_baselines and a.run_dir != "free_runs":
+        sys.exit("--write-baselines only reads the main run (free_runs); a repeat run never replaces the app's reference rows")
     if a.write_baselines:
         out = {}
         panel_ids = {it["id"] for it in bank.panel}
@@ -95,5 +99,6 @@ if __name__ == "__main__":
     ap.add_argument("--judge", required=True, help="provider:model")
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--sample-only", action="store_true")
+    ap.add_argument("--run-dir", default="free_runs", help="which saved run to grade")
     ap.add_argument("--write-baselines", action="store_true")
     asyncio.run(main(ap.parse_args()))

@@ -30,7 +30,7 @@ async def main(a):
     key = os.environ.get(KEY_ENV[provider])
     if not key:
         sys.exit(f"set {KEY_ENV[provider]}")
-    out = DATA / "free_runs" / a.format / f"{model}.jsonl"
+    out = DATA / a.run_dir / a.format / f"{model}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     done = {json.loads(l)["id"] for l in open(out)} if out.exists() else set()
     items = [it for it in Bank().panel if it["id"] not in done][: a.limit or None]
@@ -74,6 +74,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--format", choices=FREE_TEXT, required=True)
     ap.add_argument("--model", required=True, help="provider:model, e.g. deepseek:deepseek-chat")
+    ap.add_argument("--run-dir", default="free_runs",
+                    help="folder under abstaincheck/data; use another (e.g. free_runs_rep2) for a repeat run")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--concurrency", type=int, default=6)
     ap.add_argument("--max-tokens", type=int, default=4096)
