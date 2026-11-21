@@ -132,7 +132,11 @@ class Check(BaseModel):
 @app.get("/api/v1/health")
 def health():
     return {"ok": True, "traps": len(service.bank.servable_traps), "controls": len(service.bank.controls),
-            "free_text_formats": service.judge is not None}
+            "free_text_formats": service.judge is not None,
+            # demo mode: every test is the fixed demo sample, whatever size is asked for
+            "demo_sample": ({"traps": sum(1 for i in service.bank.demo if i["kind"] == "trap"),
+                             "controls": sum(1 for i in service.bank.demo if i["kind"] == "control")}
+                            if service.demo else None)}
 
 
 @app.post("/api/v1/tests", summary="Start a test and get its questions (answers withheld)")

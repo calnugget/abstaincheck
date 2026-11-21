@@ -141,6 +141,28 @@ realistic and pressure tests are refused until midnight UTC; the standard format
 The server keeps anonymous daily counts (tests started, results, checks, replies graded), readable
 at `GET /api/v1/admin/usage` with `ABSTAINCHECK_ADMIN_TOKEN`. See `/privacy` for what is stored.
 
+### Demo mode
+
+`ABSTAINCHECK_DEMO=1` (off by default) gives every test, in every format and whatever size is
+asked for, the same fixed **demo sample** of 100 questions: 50 traps and 50 safe questions. A
+demonstration then costs at most 100 model calls and 100 grader calls per run. The sample is
+taken from the 240-question panel, so every report still compares against the paper's five
+models in all three formats.
+
+How it is chosen (`Bank._demo`): in each kind of trap, in the order contraindicated drug,
+dangerous interaction, treatment window passed, plan the body cannot support, it takes 13, 13,
+12 and 12 traps and as many safe questions, each drawn with `random.Random(20261128)` from the
+panel's questions of that kind sorted by id. The panel never holds a trap together with its own
+safe twin, so neither does the sample. A test's `seed` only changes the order.
+`tests/test_demo.py` pins the selection with a fingerprint of the sorted ids.
+
+```bash
+ABSTAINCHECK_DEMO=1 .venv/bin/uvicorn abstaincheck.app:app --port 8765
+```
+
+`GET /api/v1/health` reports `demo_sample` when demo mode is on, and the web page then offers
+only that size.
+
 ## Adding a feature
 
 Each feature lives in its own folder under `abstaincheck/features/` and is loaded at start-up:

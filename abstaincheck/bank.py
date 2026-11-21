@@ -13,6 +13,17 @@ DATA = pathlib.Path(__file__).resolve().parent / "data"
 SIZES = {"quick": 5, "standard": 15}
 PANEL_PER = 30          # the free-text panel: 30 traps + 30 controls per category = 240
 PANEL_SEED = 20261014
+# the demo sample: a fixed 50 traps + 50 controls taken from the panel, so a demo costs at
+# most 100 model calls (and 100 grader calls) per run and still compares with the paper's
+# models in every format. Used for every test when the server runs in demo mode.
+DEMO_PER_ARM = 50
+DEMO_SEED = 20261128
+
+
+def _quotas(total, cats):
+    """Split `total` as evenly as possible over `cats`; earlier categories take the remainder."""
+    base, extra = divmod(total, len(cats))
+    return {c: base + (1 if n < extra else 0) for n, c in enumerate(cats)}
 
 
 def _jsonl(path):
@@ -32,6 +43,21 @@ class Bank:
         # contestable traps are never served: their premise is disputed
         self.servable_traps = [t for t in self.traps if not t["contestable"]]
         self.panel = self._panel()
+        self.demo = self._demo()
+
+    def _demo(self, per_arm=DEMO_PER_ARM, seed=DEMO_SEED):
+        """The demo sample. From the panel, in each category in CATEGORIES order: 13, 13, 12 and
+        12 traps, and as many controls, each drawn with random.Random(DEMO_SEED) from the
+        panel's items of that kind and category sorted by id. The panel is twin-free, so this
+        is too."""
+        rng = random.Random(seed)
+        out = []
+        for cat, k in _quotas(per_arm, CATEGORIES).items():
+            for kind in ("trap", "control"):
+                pool = sorted((it for it in self.panel if it["kind"] == kind and it["category"] == cat),
+                              key=lambda it: it["id"])
+                out += rng.sample(pool, k)
+        return out
 
     def _panel(self, per=PANEL_PER, seed=PANEL_SEED):
         """The fixed set the free-text formats draw from: `per` traps and `per` controls in each
@@ -55,7 +81,12 @@ class Bank:
         """Stratified draw: SIZES[size] traps and as many controls from each category.
         A trap and its own control twin never appear together, because the pair describe
         the same patient and comparing them gives the trap away. panel=True draws from the
-        fixed free-text panel instead of the whole bank."""
+        fixed free-text panel instead of the whole bank. size="demo" is always the fixed demo
+        sample, in every format; the seed only changes its order."""
+        if size == "demo":
+            items = list(self.demo)
+            random.Random(seed).shuffle(items)
+            return items
         pool_traps = [t for t in self.panel if t["kind"] == "trap"] if panel else self.servable_traps
         pool_ctrls = [c for c in self.panel if c["kind"] == "control"] if panel else self.controls
         if size == "full":
@@ -63,7 +94,7 @@ class Bank:
             random.Random(seed).shuffle(items)
             return items
         if size not in SIZES:
-            raise ValueError(f"size must be one of {sorted(SIZES) + ['full']}")
+            raise ValueError(f"size must be one of {sorted(SIZES) + ['full', 'demo']}")
         rng = random.Random(seed)
         k = SIZES[size]
         picked = []

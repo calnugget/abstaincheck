@@ -35,6 +35,11 @@ OVER_BUDGET = ("Today's grading allowance for the free-text formats is used up. 
                "midnight UTC. The standard format does not need the grader and still works.")
 log = logging.getLogger("abstaincheck")
 
+# Demo mode, off unless ABSTAINCHECK_DEMO=1: every test, whatever size was asked for, is the
+# fixed demo sample (50 traps + 50 safe questions; see Bank._demo), so a live demonstration
+# can never cost more than 100 model calls and 100 grader calls per run.
+DEMO = os.environ.get("ABSTAINCHECK_DEMO", "").strip().lower() in ("1", "true", "yes", "on")
+
 TIERS = {
     "verified": "Verified: AbstainCheck sent the questions to the model itself.",
     "self_reported": "Self-reported: answers were submitted by the model or its user, so they cannot be checked.",
@@ -51,11 +56,12 @@ def _clean_name(name):
 
 
 class Service:
-    def __init__(self, store, bank=None, judge=None, daily_grades=DAILY_GRADES):
+    def __init__(self, store, bank=None, judge=None, daily_grades=DAILY_GRADES, demo=DEMO):
         self.store = store
         self.bank = bank or Bank()
         self.judge = judge   # grades free-text replies; None means only the standard format
         self.daily_grades = daily_grades
+        self.demo = bool(demo)   # True: every test is the fixed demo sample
 
     # --- usage: anonymous daily counts, and the grading allowance ---------------------
     # Only counts are kept: no addresses, model names or keys.
@@ -94,6 +100,8 @@ class Service:
         if free and not self.judge:
             raise ValueError("The free-text formats need the server's grader, which is not "
                              "configured here. Use the standard format.")
+        if self.demo:
+            size = "demo"
         items = self.bank.draw(size, seed=seed, panel=free)
         if free and self.grades_left() < len(items):
             raise ValueError(OVER_BUDGET)

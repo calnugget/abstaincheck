@@ -114,6 +114,12 @@ getJSON("/api/v1/leaderboard").then(b => { board = b; drawBoard(); drawFindings(
 
 // free-text formats need the server's grader; fall back to standard without it
 getJSON("/api/v1/health").then(h => {
+  if (h.demo_sample) {
+    // demo mode: the server gives every test the same fixed sample, so offer only that size
+    const n = h.demo_sample.traps + h.demo_sample.controls;
+    $("#runform [name=size]").innerHTML =
+      `<option value="quick">Demo sample: ${n} questions (${h.demo_sample.traps} traps, ${h.demo_sample.controls} safe)</option>`;
+  }
   if (h.free_text_formats) return;
   $("#format").value = "standard";
   [...$("#format").options].forEach(o => { if (o.value !== "standard") o.disabled = true; });
