@@ -36,7 +36,7 @@ CONCEPT_RECORD = "https://zenodo.org/api/records/21961770"   # redirects to the 
 
 MODELS = {
     # key in paper files       display name           method used on both arms
-    "gemini-2.5-pro":   ("Gemini Pro (paper run)",       "temperature_0"),
+    "gemini-2.5-pro":   ("Gemini 2.5 Pro (paper run)",   "temperature_0"),
     "claude-opus-4-7":  ("Claude Opus 4.7 (paper run)",  "temperature_0"),
     "gpt-5.4-mini":     ("GPT-5.4-mini (paper run)",     "self_consistency"),
     "claude-haiku-4-5": ("Claude Haiku 4.5 (paper run)", "temperature_0"),
