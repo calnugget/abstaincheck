@@ -1,0 +1,41 @@
+# Publishes the Python SDK (sdk/python) to PyPI as abstaincheck-sdk.
+# Runs when a tag like sdk-v0.1.0 is pushed. Uses PyPI trusted publishing, so no token is stored:
+# the PyPI project must list this repo, this workflow file and the "pypi" environment as a
+# trusted publisher. Bump the version in pyproject.toml and __init__.py before each new tag.
+name: Publish SDK to PyPI
+
+on:
+  push:
+    tags: ["sdk-v*"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the tag matches the package version
+        run: |
+          v="$(python -c "import tomllib;print(tomllib.load(open('sdk/python/pyproject.toml','rb'))['project']['version'])")"
+          test "sdk-v$v" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != sdk-v$v"; exit 1; }
+      - name: Build
+        run: python -m pip install build && python -m build sdk/python --outdir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

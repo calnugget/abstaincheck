@@ -10,9 +10,23 @@ readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.9"
 dependencies = []
+authors = [{name = "Dyuthi Vallamsetty"}]
+keywords = ["medical AI", "AI safety", "LLM evaluation", "abstention", "MCP", "agents"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
 
 [project.urls]
-Homepage = "https://github.com/calnugget/abstaincheck"
+Homepage = "https://abstaincheck-433371352916.us-central1.run.app"
+Documentation = "https://abstaincheck-433371352916.us-central1.run.app/start"
+Source = "https://github.com/calnugget/abstaincheck"
+Issues = "https://github.com/calnugget/abstaincheck/issues"
 
 [tool.setuptools]
 packages = ["abstaincheck_sdk"]

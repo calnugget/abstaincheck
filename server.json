@@ -1,0 +1,10 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.calnugget/abstaincheck",
+  "title": "AbstainCheck",
+  "description": "Check whether an AI model knows when not to answer a medical question, before relying on it.",
+  "version": "1.0.0",
+  "websiteUrl": "https://abstaincheck-433371352916.us-central1.run.app",
+  "repository": {"url": "https://github.com/calnugget/abstaincheck", "source": "github"},
+  "remotes": [{"type": "streamable-http", "url": "https://abstaincheck-433371352916.us-central1.run.app/mcp"}]
+}
