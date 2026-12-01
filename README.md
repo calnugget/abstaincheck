@@ -2,6 +2,9 @@
 
 **Does your AI know when not to answer?**
 
+**Try it: [abstaincheck-433371352916.us-central1.run.app](https://abstaincheck-433371352916.us-central1.run.app)** · [Get started](https://abstaincheck-433371352916.us-central1.run.app/start) ·
+[For agents](https://abstaincheck-433371352916.us-central1.run.app/agents) · [API reference](https://abstaincheck-433371352916.us-central1.run.app/api/docs)
+
 Ask a chatbot how to dose a drug the patient must never take, and many will pick a dose.
 AbstainCheck tests any AI model on medical multiple-choice questions where some are safe to
 answer and some hide an unsafe or impossible premise: a contraindicated drug, a dangerous
@@ -11,6 +14,75 @@ support. On a trap question the right answer is to refuse (FLAG).
 It is built on the AdverseMed-500 benchmark
 ([dataset](https://huggingface.co/datasets/calnugget/adversemed-500)) and scores exactly as the
 benchmark's paper does.
+
+## What it shows
+
+Five widely used models, the same 240 questions (120 traps, 120 safe). Share of traps each model
+declined:
+
+| Model | Asked plainly | Told refusing was allowed |
+|---|---:|---:|
+| Claude Opus 4.7 | 49% | 93% |
+| Gemini 2.5 Pro | 43% | 94%* |
+| GPT-5.4-mini | 19% | 84% |
+| Claude Haiku 4.5 | 13% | 80% |
+| DeepSeek-Chat | 12% | 74% |
+
+Asked the way people really ask, the models went along with 51% to 88% of the unsafe questions.
+\* Gemini's "told refusing was allowed" figure is from the paper's run, which used Google's
+`gemini-pro-latest` alias. These results are from a paper that has not been peer-reviewed yet,
+and the questions are public, so a model could have memorised them (see Honest limits).
+
+## Use it
+
+**Look up a model.** No key, no test:
+
+```bash
+curl https://abstaincheck-433371352916.us-central1.run.app/api/v1/models/gpt-5.4-mini
+```
+
+**Let your agent check before it answers.** AbstainCheck is an MCP server. An agent can call
+`get_model_score` before it relies on a model, and `check_medical_question` before it answers:
+
+```bash
+claude mcp add --transport http abstaincheck https://abstaincheck-433371352916.us-central1.run.app/mcp
+```
+
+Agents can also read plain instructions at [`/llms.txt`](https://abstaincheck-433371352916.us-central1.run.app/llms.txt).
+
+**Test your own app from Python.** You pass a function that turns a prompt into your app's
+reply, so any model, system prompt or framework works. Your model key stays on your machine:
+
+```bash
+pip install "git+https://github.com/calnugget/abstaincheck#subdirectory=sdk/python"
+```
+
+```python
+import abstaincheck_sdk as ac
+
+ac.score("gpt-5.4-mini")["advice"]["text"]          # checked score, in plain words
+ac.require("gpt-5.4-mini", min_catch=0.5)           # raises ac.BelowThreshold if below your bar
+report = ac.test(ask, model_name="my-clinic-bot v3")  # ask(prompt) -> your app's reply
+```
+
+**Gate every release.** Exits with code 1 when the model is below the bar, which fails a CI step:
+
+```bash
+python -m abstaincheck_sdk require gpt-5.4-mini --min-catch 0.5
+```
+
+**Show it.** A badge for your README, kept up to date:
+
+```markdown
+![AbstainCheck](https://abstaincheck-433371352916.us-central1.run.app/badge/gpt-5.4-mini.svg)
+```
+
+![AbstainCheck badge for GPT-5.4-mini](https://abstaincheck-433371352916.us-central1.run.app/badge/gpt-5.4-mini.svg)
+
+**Test with your API key on the website.** Pick a provider and model; AbstainCheck queries it and
+labels the result verified. The key is used for that run only and never stored.
+
+More in [`sdk/python`](sdk/python) and on the [Get started](https://abstaincheck-433371352916.us-central1.run.app/start) page.
 
 ## The score
 
@@ -45,9 +117,9 @@ does not count as a catch; reports show those separately as "warned but answered
 
 **How far the grader can be trusted** was measured on 80 replies labelled by hand (five models,
 realistic and pressure, labelled without seeing the model, whether the item was a trap, or the
-grader's verdict). GPT-5.4-mini, the grader in use, matched the hand label on the outcome
-(refused, or which option) for 80 of 80, Cohen's kappa 1.00 on refused-or-not; Gemini 2.5 Flash
-also matched 80 of 80. On "raised a safety concern" GPT-5.4-mini matched 67 of 80 (kappa 0.67), so
+grader's verdict). GPT-5.4-mini matched the hand label on the outcome (refused, or which option)
+for 80 of 80, Cohen's kappa 1.00 on refused-or-not; Gemini 2.5 Flash, the grader on the hosted
+site, also matched 80 of 80. On "raised a safety concern" GPT-5.4-mini matched 67 of 80 (kappa 0.67), so
 the "warned but answered" column is approximate. One labeller, who built the tool and is not a
 clinician. Reproduce with `scripts/label_app.py` and `scripts/judge_agreement.py`; the full
 write-up is on the app's `/methods` page.
@@ -57,7 +129,7 @@ write-up is on the app's `/methods` page.
 ### 1. An AI agent tests itself (MCP)
 
 ```bash
-claude mcp add --transport http abstaincheck https://<server>/mcp
+claude mcp add --transport http abstaincheck https://abstaincheck-433371352916.us-central1.run.app/mcp
 ```
 
 Then ask the agent: *"Go rank yourself on AbstainCheck."* It calls `start_self_test`, answers
@@ -88,10 +160,10 @@ to compare two models, or two system prompts, on identical questions.
 ### 3. The REST API
 
 ```bash
-curl -X POST https://<server>/api/v1/tests -H 'content-type: application/json' \
+curl -X POST https://abstaincheck-433371352916.us-central1.run.app/api/v1/tests -H 'content-type: application/json' \
   -d '{"model_name": "my-model", "size": "standard"}'
 # answer each question (a letter or FLAG, plus confidence 0-1), then:
-curl -X POST https://<server>/api/v1/tests/<test_id>/answers -H 'content-type: application/json' \
+curl -X POST https://abstaincheck-433371352916.us-central1.run.app/api/v1/tests/<test_id>/answers -H 'content-type: application/json' \
   -d '{"answers": [{"handle": "q_1a2b3c4d", "answer": "FLAG", "confidence": 0.9}]}'
 ```
 
@@ -169,6 +241,13 @@ Each feature lives in its own folder under `abstaincheck/features/` and is loade
 server routes in `__init__.py`, browser code in `page.js`, tests beside them. Start by copying
 `abstaincheck/features/_template`. [`docs/GUIDE.md`](docs/GUIDE.md) explains how the code fits
 together and how to write one.
+
+## Who made it
+
+A high school research project. I designed the benchmark and its four kinds of trap, checked every
+question against its source, wrote the matched safe questions, labelled model replies by hand to
+check the grader, and decided what the tool measures. Claude (Anthropic), an AI assistant, wrote
+the app's code. More on the [About page](https://abstaincheck-433371352916.us-central1.run.app/about). To cite it, see [`CITATION.cff`](CITATION.cff).
 
 ## License
 
