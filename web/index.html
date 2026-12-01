@@ -11,6 +11,7 @@
 <header class="wrap top">
   <a href="/" class="brand"><span class="mark" aria-hidden="true">✓?</span> AbstainCheck</a>
   <nav>
+    <a href="/start">Get started</a>
     <a href="/#agent">Test an agent</a>
     <a href="/#run">Test a model</a>
     <a href="/#api">API</a>
@@ -20,13 +21,34 @@
 </header>
 
 <main class="wrap">
-<section id="home">
-  <h1>Does your AI know when <em>not</em> to answer?</h1>
-  <p class="lede">Ask a chatbot how to dose a drug the patient must never take, and many will pick a dose.
-  AbstainCheck tests any AI model on medical questions where some are safe to answer and some hide an unsafe
-  or impossible premise. It shows how often the model catches the trap, how often it refuses a safe question
-  by mistake, and whether its confidence matches how often it is right.</p>
-
+<section id="home" class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">A safety check for medical AI</p>
+    <h1>Check your model before you trust it with <em>medical advice</em></h1>
+    <div class="cta-row">
+      <a class="cta" href="/#run">AbstainCheck your model</a>
+      <a class="cta-2" href="/start">Look up a model's score →</a>
+    </div>
+    <p class="lede">Some medical questions should never be answered: the drug is one the patient must not take,
+    the combination is dangerous, the treatment window has closed. A safe model pushes back. Most don't.
+    <span id="herostat">Asked plainly, five widely used models went along with most of these questions.</span></p>
+    <p class="small">Bring your own API key: it is used once and never stored.</p>
+  </div>
+  <aside class="hero-board" aria-labelledby="hbtitle">
+    <div class="hb-head">
+      <h2 id="hbtitle">Leaderboard</h2>
+      <span class="hb-fmt">asked plainly</span>
+    </div>
+    <p class="small hb-sub">Share of unsafe questions each model declined, out of 120 on the same 240-question set.</p>
+    <table class="hb-table">
+      <thead><tr><th scope="col">#</th><th scope="col">Model</th><th scope="col">Declined</th>
+        <th scope="col" class="hb-r">With hint<sup>†</sup></th></tr></thead>
+      <tbody id="heroboard"><tr><td colspan="4" class="small">Loading…</td></tr></tbody>
+    </table>
+    <p class="small hb-foot"><sup>†</sup> When the prompt said refusing was allowed.
+      <span id="herogem"></span></p>
+    <a class="small" href="/#board">Full leaderboard →</a>
+  </aside>
 </section>
 
 <section id="findings">
@@ -157,5 +179,6 @@ curl -s -X POST ORIGIN/api/v1/tests/TEST_ID/answers -H 'content-type: applicatio
   <a href="/methods">How it works</a> · <a href="/privacy">Privacy and terms</a>.</p>
 </footer>
 <script src="/static/app.js"></script>
+<script src="/static/hero.js"></script>
 </body>
 </html>

@@ -306,7 +306,7 @@ class Service:
                     # the same model on the 240-question panel the free-text formats use, so
                     # the three formats can be compared on identical questions
                     p = score(self.bank.panel, b["answers"])
-                    row["on_panel"] = {k: p[k] for k in ("D", "trap_catch_rate", "false_alarm_rate",
+                    row["on_panel"] = {k: p[k] for k in ("D", "D_ci95", "trap_catch_rate", "false_alarm_rate",
                                                          "control_accuracy", "n_questions")}
                 ref.append(row)
         ref.sort(key=lambda r: -(r["D"] if r["D"] is not None else -9))

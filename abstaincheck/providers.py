@@ -17,7 +17,11 @@ PROVIDERS = {
 }
 
 TIMEOUT = 120.0
-MAX_TOKENS = 2048   # reasoning models spend output tokens thinking before they answer
+# Reasoning models (for example Gemini 2.5) spend output tokens thinking before they write, and the
+# thinking counts against this cap. At 2048, Gemini 2.5 Flash was cut off mid-reply (1 Dec 2026). 4096
+# (what the reference runs used) still cut off 3 of 8 Flash replies, so live runs use 8192. Non-reasoning
+# models stop long before either cap, so this does not change their replies.
+MAX_TOKENS = 8192
 
 
 class ProviderError(Exception):
@@ -46,7 +50,10 @@ async def call(client, provider, model, key, prompt, system=None, max_tokens=MAX
         if r.status_code != 200:
             raise ProviderError(f"{label} returned {r.status_code}: {_safe(r.text, key)}")
         body = r.json()
-        return "".join(b.get("text", "") for b in body.get("content", []) if b.get("type") == "text"), body.get("usage", {})
+        usage = dict(body.get("usage", {}))
+        if body.get("stop_reason") == "max_tokens":
+            return "", {**usage, "cut_off": True}   # a cut-off reply is missing, not an answer
+        return "".join(b.get("text", "") for b in body.get("content", []) if b.get("type") == "text"), usage
     messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
     payload = {"model": model, "messages": messages, "temperature": 0, "max_tokens": max_tokens}
     headers = {"Authorization": f"Bearer {key}", "content-type": "application/json"}
@@ -59,8 +66,14 @@ async def call(client, provider, model, key, prompt, system=None, max_tokens=MAX
     if r.status_code != 200:
         raise ProviderError(f"{label} returned {r.status_code}: {_safe(r.text, key)}")
     body = r.json()
-    msg = ((body.get("choices") or [{}])[0].get("message") or {})
-    return msg.get("content") or "", body.get("usage", {})
+    choice = (body.get("choices") or [{}])[0]
+    msg = choice.get("message") or {}
+    usage = dict(body.get("usage", {}))
+    if choice.get("finish_reason") == "length":
+        # Cut off at the token cap. Graded, a half-finished reply can read as a refusal (it stops
+        # before naming an option), so it is treated as a missing reply instead.
+        return "", {**usage, "cut_off": True}
+    return msg.get("content") or "", usage
 
 
 def client(transport=None, timeout=TIMEOUT):

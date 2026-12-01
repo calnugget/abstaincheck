@@ -157,7 +157,7 @@ $("#runform").addEventListener("submit", async ev => {
           throw new Error(e.message);
         } else if (e.type === "done") {
           ev.target.querySelector("[name=api_key]").value = "";
-          history.pushState({}, "", "/r/" + e.result_id);
+          history.pushState({}, "", "/r/" + e.result_id); shownPath = location.pathname;
           route();
         }
       }
@@ -267,5 +267,33 @@ async function route() {
   catch (e) { $("#report").innerHTML = `<p class="err">Could not load this report: ${esc(e.message)}</p>`; }
   window.scrollTo(0, 0);
 }
-window.addEventListener("popstate", () => location.reload());
+// In-page links (/#run, /#board, the big CTA). The sections above them fill in after the page loads and
+// push them down, so a plain browser jump can land short. Scroll in code, and when arriving with a #hash,
+// keep the target in place while those sections load, until the reader scrolls themselves.
+function jumpTo(id) {   // an instant jump: a smooth scroll can be cut short while sections load
+  const el = id && document.getElementById(id);
+  if (!el || el.hidden) return false;
+  el.scrollIntoView({ behavior: "instant", block: "start" });
+  return true;
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="/#"], a[href^="#"]');
+  if (!a || location.pathname !== "/" || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const id = a.getAttribute("href").split("#")[1];
+  if (jumpTo(id)) { e.preventDefault(); history.pushState(null, "", "#" + id); }
+});
+if (location.pathname === "/" && location.hash) {
+  const id = decodeURIComponent(location.hash.slice(1));
+  let moved = false;
+  for (const t of ["wheel", "touchstart", "keydown", "mousedown"])
+    addEventListener(t, () => { moved = true; }, { once: true, passive: true });
+  const ro = new ResizeObserver(() => { if (!moved) jumpTo(id); });
+  ro.observe(document.querySelector("main"));
+  setTimeout(() => ro.disconnect(), 5000);
+}
+
+// Back/forward between pages (e.g. a report at /r/... and the home page) reloads to re-route. Clicking an
+// in-page link such as /#run also fires popstate but keeps the same path: that must just scroll, not reload.
+let shownPath = location.pathname;
+window.addEventListener("popstate", () => { if (location.pathname !== shownPath) location.reload(); });
 document.addEventListener("DOMContentLoaded", route);   // after the features' scripts have registered

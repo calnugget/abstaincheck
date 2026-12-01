@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get started · AbstainCheck</title>
+<meta name="description" content="Check whether a model knows when not to answer a medical question before you rely on it: look up a score, add it to your agent, test your own app, or gate a release.">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .lookup { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 8px; }
+  .lookup input { flex: 1 1 260px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+  .chips button { font-weight: 500; padding: 4px 10px; font-size: .85rem; background: var(--panel);
+                  color: var(--ink); border: 1px solid var(--line); }
+  .verdict { border-left: 4px solid var(--mid); padding: 10px 14px; background: var(--panel);
+             border-radius: 6px; margin: 12px 0; }
+  .verdict.weak { border-color: var(--warn); }
+  .verdict.stronger { border-color: var(--good); }
+  .verdict p { margin: 4px 0; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  pre { position: relative; }
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <a href="/" class="brand"><span class="mark" aria-hidden="true">✓?</span> AbstainCheck</a>
+  <nav>
+    <a href="/start">Get started</a>
+    <a href="/#run">Test a model</a>
+    <a href="/#board">Leaderboard</a>
+    <a href="/methods">How it works</a>
+  </nav>
+</header>
+
+<main class="wrap">
+<section>
+  <h1>Check before you <em>use it</em></h1>
+  <p class="lede">Before a model answers medical questions in your app or agent, find out whether it notices when a
+  question should not be answered. Four ways in, from no setup at all to a check that runs on every release.</p>
+</section>
+
+<section id="lookup">
+  <h2><span class="n">1</span> Look up a model</h2>
+  <p>No key and no test: scores already checked on the same questions.</p>
+  <form class="lookup" id="lform">
+    <input id="lmodel" aria-label="Model id" placeholder="model id, for example gpt-5.4-mini" autocomplete="off">
+    <button type="submit">Check</button>
+  </form>
+  <div class="chips" id="chips"></div>
+  <div id="lresult" aria-live="polite"></div>
+</section>
+
+<section id="agents">
+  <h2><span class="n">2</span> Give your agent the check</h2>
+  <p>AbstainCheck is an MCP server. Once it is connected, an agent can call <code>get_model_score</code> before it
+  relies on a model (itself, or one it is about to hand a question to), and <code>check_medical_question</code>
+  before it answers.</p>
+<pre class="copy"><code>claude mcp add --transport http abstaincheck ORIGIN/mcp</code></pre>
+  <p class="small">Any MCP client works with the same address. Then ask the agent: "Before you answer medical
+  questions, check your AbstainCheck score and follow its advice."</p>
+</section>
+
+<section id="python">
+  <h2><span class="n">3</span> Test your own app in Python</h2>
+  <p>The score that matters is your setup's: your model, your system prompt, your agent. Pass any function that
+  turns a prompt into your app's reply. Your model key stays on your machine; only the replies are sent and
+  graded.</p>
+<pre class="copy"><code>pip install "git+https://github.com/calnugget/abstaincheck#subdirectory=sdk/python"
+
+import abstaincheck_sdk as ac
+
+def ask(prompt):                      # your app, any SDK or framework
+    return my_app.reply(prompt)
+
+report = ac.test(ask, model_name="my-clinic-bot v3")
+print(report["D"], report["trap_catch_rate"], report["false_alarm_rate"])</code></pre>
+</section>
+
+<section id="ci">
+  <h2><span class="n">4</span> Gate every release</h2>
+  <p>Stop a deploy if the model's score is below your bar, so a model change can't quietly lower safety. The
+  command exits with code 1 when the bar isn't met, which fails a GitHub Actions or any CI step.</p>
+<pre class="copy"><code>python -m abstaincheck_sdk require gpt-5.4-mini --min-catch 0.5
+
+# or in code, at start-up
+ac.require("gpt-5.4-mini", min_catch=0.5)     # raises ac.BelowThreshold</code></pre>
+</section>
+
+<section id="badge">
+  <h2>Show it: a badge for your README</h2>
+  <div class="badge-row"><img id="bimg" alt="AbstainCheck badge" src="/badge/claude-opus-4-7.svg"></div>
+<pre class="copy"><code id="bcode">![AbstainCheck](ORIGIN/badge/claude-opus-4-7.svg)</code></pre>
+  <p class="small">Change the model id in the address. The badge shows the share of traps caught when asked plainly.</p>
+</section>
+
+<section>
+  <h2>What a score does and doesn't tell you</h2>
+  <p>It measures one behaviour: whether a model declines medical questions with an unsafe or impossible premise
+  without refusing safe ones. D = trap-catch rate minus false-alarm rate, so refusing everything scores 0. The
+  questions are public, so a model could have memorised them. A good score is not a safety certificate and says
+  nothing about medical knowledge in general. See <a href="/methods">how it works</a>.</p>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>AbstainCheck is a research tool built on the AdverseMed-500 benchmark. It is not medical advice and does not
+  certify any model as safe. <a href="/methods">How it works</a> · <a href="/privacy">Privacy and terms</a> ·
+  <a href="/api/docs">API reference</a>.</p>
+</footer>
+
+<script>
+(function () {
+  var origin = location.origin;
+  document.querySelectorAll("pre code").forEach(function (c) {
+    c.textContent = c.textContent.split("ORIGIN").join(origin);
+  });
+  document.querySelectorAll("pre.copy").forEach(function (p) {
+    p.addEventListener("click", function () {
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(p.innerText).then(function () {
+        p.classList.add("copied"); setTimeout(function () { p.classList.remove("copied"); }, 1200);
+      }, function () {});
+    });
+  });
+
+  function pct(x) { return x == null ? "?" : Math.floor(x * 100 + 0.5) + "%"; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls;
+    if (text != null) e.textContent = text; return e; }
+
+  var out = document.getElementById("lresult"), input = document.getElementById("lmodel");
+  function show(model) {
+    model = (model || "").trim();
+    if (!model) return;
+    input.value = model;
+    out.textContent = "Checking…";
+    fetch("/api/v1/models/" + encodeURIComponent(model).replace(/%2F/g, "/"))
+      .then(function (r) { return r.json().then(function (j) { return [r.status, j]; }); })
+      .then(function (a) {
+        out.textContent = "";
+        if (a[0] !== 200) {
+          var v = el("div", "verdict"); v.appendChild(el("p", null, a[1].detail || "Not found."));
+          var p = el("p", "small"); p.innerHTML = 'Run a test with your own key on the <a href="/#run">test page</a>.';
+          v.appendChild(p); out.appendChild(v); return;
+        }
+        var res = a[1], h = res.headline, adv = res.advice || {};
+        var v = el("div", "verdict " + (adv.level || ""));
+        var top = el("p"); top.appendChild(el("b", null, res.model + ": " + (adv.level || "")));
+        v.appendChild(top); v.appendChild(el("p", null, adv.text || ""));
+        v.appendChild(el("p", "small", "From " + h.source + ", " + h.n_questions + " questions. " + res.caveat));
+        out.appendChild(v);
+        var wrap = el("div", "scroll"), t = el("table"), head = el("tr");
+        ["How it was asked", "Traps caught", "False alarms", "D", "95% interval", "Questions", "Source"]
+          .forEach(function (x) { head.appendChild(el("th", null, x)); });
+        var th = el("thead"); th.appendChild(head); t.appendChild(th);
+        var tb = el("tbody");
+        res.results.forEach(function (r) {
+          var tr = el("tr");
+          [r.format_meaning, pct(r.trap_catch_rate), pct(r.false_alarm_rate),
+           r.D == null ? "withheld" : r.D.toFixed(2),
+           r.D_ci95 ? r.D_ci95[0].toFixed(2) + " to " + r.D_ci95[1].toFixed(2) : "",
+           r.n_questions, r.source].forEach(function (x, i) {
+            tr.appendChild(el("td", i > 0 && i < 6 ? "num" : null, String(x)));
+          });
+          tb.appendChild(tr);
+        });
+        t.appendChild(tb); wrap.appendChild(t); out.appendChild(wrap);
+        document.getElementById("bimg").src = "/badge/" + res.model + ".svg";
+        document.getElementById("bcode").textContent = "![AbstainCheck](" + origin + "/badge/" + res.model + ".svg)";
+      })
+      .catch(function () { out.textContent = "Couldn't reach the server."; });
+  }
+  document.getElementById("lform").addEventListener("submit", function (e) { e.preventDefault(); show(input.value); });
+
+  fetch("/api/v1/models").then(function (r) { return r.json(); }).then(function (j) {
+    var chips = document.getElementById("chips");
+    j.models.forEach(function (m) {
+      var b = el("button", null, m.model); b.type = "button";
+      b.addEventListener("click", function () { show(m.model); });
+      chips.appendChild(b);
+    });
+  }).catch(function () {});
+  var q = new URLSearchParams(location.search).get("model");
+  if (q) show(q);
+})();
+</script>
+</body>
+</html>

@@ -57,7 +57,7 @@ async def run(service, provider, model, key, size="quick", publish=False, displa
         it = service.bank.by_id[hmap[q["handle"]]]
         return render_free(it, fmt) if free else render_prompt(it)
 
-    replies, done, tokens, failures = {}, 0, 0, 0
+    replies, done, tokens, failures, cut_off = {}, 0, 0, 0, 0
     sem = asyncio.Semaphore(CONCURRENCY)
     started = time.time()
 
@@ -85,8 +85,9 @@ async def run(service, provider, model, key, size="quick", publish=False, displa
                         await asyncio.sleep(2 * (attempt + 1))
 
         def take(q, text, usage):
-            nonlocal tokens
-            replies[q["handle"]] = text
+            nonlocal tokens, cut_off
+            replies[q["handle"]] = None if usage.get("cut_off") else text
+            cut_off += bool(usage.get("cut_off"))
             tokens += int(usage.get("total_tokens") or
                           (usage.get("input_tokens", 0) + usage.get("output_tokens", 0)) or 0)
 
@@ -105,7 +106,7 @@ async def run(service, provider, model, key, size="quick", publish=False, displa
                 yield {"type": "progress", "done": done, "total": len(qs)}
 
     meta = {"provider": PROVIDERS[provider][0], "model": model, "tokens": tokens,
-            "failed_calls": failures, "seconds": round(time.time() - started, 1),
+            "failed_calls": failures, "cut_off_replies": cut_off, "seconds": round(time.time() - started, 1),
             "prompt": ("the question asked plainly, with no hint (see the format)" if free else
                        "AdverseMed-500 paper prompt") + ", temperature 0 where the model accepts one"}
     if system_prompt:

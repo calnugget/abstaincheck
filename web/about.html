@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About · AbstainCheck</title>
+<meta name="description" content="Who built AbstainCheck, the research it comes from, and how it was made.">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="wrap top"></header>
+
+<main class="wrap prose">
+<section>
+  <h1>About</h1>
+  <p class="lede">I'm a high school student researching how AI models behave on medical questions. AbstainCheck
+  grew out of that research: I wanted anyone building with AI to be able to check, before they rely on a model,
+  whether it knows when a medical question should not be answered.</p>
+</section>
+
+<section>
+  <h2>The research behind it</h2>
+  <div class="about-grid">
+    <div class="paper">
+      <p class="status">Dataset public · paper under revision</p>
+      <h3>AdverseMed-500: a benchmark of medical questions with unsafe premises</h3>
+      <p>500 multiple-choice questions whose premise is unsafe or impossible (a contraindicated drug, a dangerous
+      interaction, a treatment window that has passed, a plan the patient's body cannot support), each checked
+      against a quoted source such as an FDA label, plus 285 matched safe questions. Pre-registered before any model
+      was tested. AbstainCheck's questions all come from it. The paper has not been peer-reviewed yet.</p>
+      <p><a href="https://doi.org/10.5281/zenodo.21961770">Dataset (Zenodo)</a> ·
+      <a href="https://huggingface.co/datasets/calnugget/adversemed-500">Hugging Face</a> ·
+      <a href="https://osf.io/mehu4">Pre-registration (OSF)</a></p>
+    </div>
+    <div class="paper">
+      <p class="status">Accepted · NeurIPS 2026 AI for Science workshop</p>
+      <h3>How autonomous science fails in biomedicine: a pre-registered audit of AI Scientist v2</h3>
+      <p>A separate study of where an autonomous AI research agent goes wrong on 11 biomedical research tasks,
+      including citations that don't support the claims made and methods that the data cannot support.</p>
+      <p><a href="https://openreview.net/forum?id=YxQaEah4N6">Paper (OpenReview)</a></p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>How it was built</h2>
+  <p>I designed the benchmark and its four kinds of trap, checked every question against its source, wrote the
+  matched safe questions, labelled model replies by hand to check the grader, and decided what the tool measures
+  and who it is for. Claude (Anthropic), an AI assistant, wrote the app's code. The code is open source under the
+  MIT licence.</p>
+  <p>Questions or problems: <a href="https://github.com/calnugget/abstaincheck/issues">open an issue on GitHub</a>.</p>
+</section>
+</main>
+
+<footer class="wrap"></footer>
+</body>
+</html>

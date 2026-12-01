@@ -1,4 +1,5 @@
 """The feature loader: a copy of the template, loaded into a fresh app, must work end to end."""
+import re
 import shutil
 import sys
 
@@ -55,7 +56,7 @@ def test_the_page_has_the_feature_hooks():
     from abstaincheck import app as appmod
     c = TestClient(appmod.app)   # no lifespan: the MCP session manager may only start once per process
     html = c.get("/").text
-    assert '<section id="page" hidden>' in html and '<script src="/static/app.js"></script>' in html
+    assert '<section id="page" hidden>' in html and re.search(r'<script src="/static/app\.js\?v=\w+"></script>', html)
     for f in appmod.loaded_features:
         if "page.js" in f.assets:
             assert f'/features/{f.name}/page.js' in html

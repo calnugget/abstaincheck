@@ -3,16 +3,17 @@ import contextlib
 import json
 import os
 import pathlib
+import re
 import time
 from collections import defaultdict, deque
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import features, mcp_server, runner
+from . import features, layout, mcp_server, runner
 from .judge import Judge
 from .modes import FORMATS
 from .scoring import CATEGORIES
@@ -232,7 +233,7 @@ def admin_usage(request: Request, days: int = 30):
 
 # --- web page -----------------------------------------------------------------------
 
-_index_html = (WEB / "index.html").read_text()
+_index_html = layout.with_header((WEB / "index.html").read_text(), "home")
 
 
 def page():
@@ -247,19 +248,57 @@ def index(result_id: str | None = None):
 
 @app.get("/privacy", include_in_schema=False)
 def privacy():
-    return FileResponse(WEB / "privacy.html")
+    return HTMLResponse(_pages["privacy"])
+
+
+# every page gets the same header (abstaincheck/layout.py), so they can't drift apart
+_pages = {name: layout.with_header((WEB / f"{name}.html").read_text(), name)
+          for name in ("start", "methods", "privacy", "about")}
+
+
+@app.get("/about", include_in_schema=False)
+def about():
+    return HTMLResponse(_pages["about"])
+
+
+@app.get("/docs", include_in_schema=False)
+def docs():
+    return RedirectResponse("/start")
+
+
+@app.get("/start", include_in_schema=False)
+def start():
+    return HTMLResponse(_pages["start"])
 
 
 @app.get("/methods", include_in_schema=False)
 def methods():
-    return FileResponse(WEB / "methods.html")
+    return HTMLResponse(_pages["methods"])
+
+
+def _origin(request: Request):
+    return f"{request.headers.get('x-forwarded-proto') or request.url.scheme}://{request.headers.get('host')}"
+
+
+@app.get("/agents", include_in_schema=False)
+def agents(request: Request):
+    return HTMLResponse(layout.agents_page(_origin(request)))
+
+
+@app.get("/llms.txt", include_in_schema=False)
+def llms_txt(request: Request):
+    return PlainTextResponse(layout.agent_text(_origin(request)), media_type="text/markdown; charset=utf-8")
 
 
 # --- features: each in its own folder under abstaincheck/features (see its __init__.py) ---
 
 loaded_features = features.load(app, features.Context(service=service, handle=handle, limit=limit, page=page))
 _css, _js = features.page_tags(loaded_features)
-_index_html = (_index_html.replace("</head>", _css + "</head>", 1)
-               .replace('<script src="/static/app.js"></script>\n', '<script src="/static/app.js"></script>\n' + _js, 1))
+_index_html = _index_html.replace("</head>", _css + "</head>", 1)
+# Feature scripts go right after app.js (its URL carries a ?v= version, see layout._versioned).
+_index_html, _n = re.subn(r'(<script src="/static/app\.js(?:\?v=\w+)?"></script>\n)',
+                          lambda m: m.group(1) + _js, _index_html, count=1)
+if _n != 1:
+    raise RuntimeError("index.html has no app.js script tag; feature scripts would not load")
 
 app.mount("/static", StaticFiles(directory=WEB), name="static")
